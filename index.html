@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>GitLab Cookie Injector</title>
+    <style>
+        :root { --bg: #0f172a; --fg: #e2e8f0; --accent: #3b82f6; }
+        * { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; color: var(--fg); background: var(--bg); line-height: 1.5; }
+        .container { max-width: 900px; margin: 4rem auto; padding: 0 1.5rem; }
+        label { display: block; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; margin-bottom: 0.5rem; }
+        input[type="url"] { width: 100%; padding: 0.75rem 1rem; border-radius: 6px; border: none; outline: none; transition: border-color 0.2s ease; font-size: 1rem; background: rgba(255,255,255,0.03); }
+        input[type="url"]:focus { border-color: var(--accent); }
+        button { margin-top: 1.5rem; width: 100%; padding: 0.75rem 1rem; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; transition: transform 0.1s ease, filter 0.2s ease; position: relative; overflow: hidden; }
+        button:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        button:active { transform: translateY(0); }
+        button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1px solid transparent; transition: border-color 0.2s ease; pointer-events: none; }
+        button[data-state="pending"] { background: linear-gradient(to bottom right, #4ade80, #22c55e); color: #fff; }
+        button[data-state="success"] { background: linear-gradient(to bottom right, #60a5fa, #2563eb); color: #fff; }
+        button[data-state="error"] { background: linear-gradient(to bottom right, #fb7185, #ef4444); color: #fff; }
+        .output-grid { margin-top: 2rem; display: grid; gap: 1.5rem; }
+        pre { white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 6px; overflow-x: auto; min-height: 100px; }
+        code { font-family: inherit; }
+        .label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem; }
+        .value { font-weight: 600; color: var(--accent); }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1 style="font-size: clamp(1.2rem, 4vw + 0.6rem, 2rem); margin-bottom: 2rem;">GitLab Session Ripper</h1>
+    
+    <div style="margin-bottom: 2rem;">
+        <label for="targetUrl">Target Endpoint</label>
+        <input id="targetUrl" type="url" placeholder="https://gitlab.example.com/api/v4/users/me" />
+        
+        <button id="injectBtn" onclick="run()">INJECT →</button>
+    </div>
+
+<div class="output-grid">
+    <section aria-labelledby="respLabel">
+        <span class="label-row"><span id="respLabel">Response Body</span><code class="value" id="respValue"></code></span>
+        <pre id="respPre"></pre>
+    </section>
+
+    <section aria-labelledby="hdrLabel">
+        <span class="label-row"><span id="hdrLabel">All Headers</span><code class="value" id="hdrCount">(0)</code></span>
+        <pre id="hdrPre"></pre>
+    </section>
+</div>
+</div> <script> // استخراج جميع البيانات من document.cookie وتحويل كل سلسلة نصية لملف تعريف الارتباط إلى كائن function parseCookies() { const raw = decodeURIComponent(document.cookie || ""); return raw.split(";").reduce((acc, chunk) => { let [name, ...parts] = chunk.trim().split("="); acc[name] = parts.join("="); // يدعم ملفات تعريف الارتباط متعددة القيم return acc; }, {}); }
+async function run() {
+const btn = document.getElementById("injectBtn");
+const urlInput = document.getElementById("targetUrl");
+const respBodyEl = document.getElementById("respPre");
+const hdrListEl = document.getElementById("hdrPre");
+const respValEl = document.getElementById("respValue");
+const hdrCntEl = document.getElementById("hdrCount");
+
+
+if (!urlInput.value) { alert("Paste a full endpoint URL before injecting."); return; }
+
+const cookies = parseCookies();
+const reqHeaders = new Headers({
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+    ...(Object.keys(cookies).length ? {"Cookie": Object.entries(cookies).map(([k,v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join(",")} : {})
+});
+
+try {
+    const start = performance.now();
+    const res = await fetch(urlInput.value, { method: "POST", headers: reqHeaders });
+    const elapsed = ((performance.now() - start) / 1000).toFixed(3);
+
+    // Update UI state
+    btn.dataset.state = "success";
+    btn.textContent = "→ REJECTED ";
+    
+    // Render response body (try to keep original formatting where possible)
+    let responseBodyText = "";
+    if (res.bodyUsed) { throw new Error("Already consumed? Refresh page."); }
+    const blobRes = await res.clone().blob(), reader = blobRes.stream().getReader();
+    while(true){ const d = await reader.read(); if(d.done) break; responseBodyText += decoder.decode(d.value,{stream:true}); }
+    respBodyEl.innerHTML = `<strong>${elapsed}s</strong>`;
+    respValEl.innerText = res.status + " " + res.statusText;
+    
+    // Build header list
+    hdrListEl.innerHTML = "<small>(clickable)</small>";
+    Array.from(res.headers.entries()).forEach(([k,v]) => {
+        const row = document.createElement("div");
+        row.className = "label-row";
+        row.style.cursor = "pointer";
+        row.onclick = () => copyToClipboard(`${k}: ${v}`);
+        row.innerHTML = `<span>${escapeHtml(k)}</span><code class="value">${escapeHtml(v)}</code>`;
+        hdrListEl.appendChild(row);
+    });
+    hdrCntEl.innerText = `(all)`;
+
+} catch(err) {
+    console.error(err.message);
+    btn.dataset.state = "error";
+    btn.textContent = "↻ RETRY   ";
+    respBodyEl.innerHTML = `<small style="opacity:.6">Failed after ${(Math.round(performance.now()-start)/1000)}s</small>`;
+    respValEl.innerText = err.name === "TypeError" ? "(no status)" : String(err.stack||err);
+    hdrListEl.innerHTML = "<small>(none)</small>";
+    hdrCntEl.innerText = `(${Array.from(res.headers.values()).filter(Boolean).length})`;
+}
+}
+
+const decoder = new TextDecoderStream().reader;
+function escapeHtml(s){return s.replace(/&/g,"&").replace(/"/g,""").replace(/\n/g," <br/> ");}
+function copyToClipboard(text){navigator.clipboard.writeText(text);}
+</script>
+
+</body> </html>
