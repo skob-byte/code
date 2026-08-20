@@ -1,113 +1,75 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>GitLab Cookie Injector</title>
-    <style>
-        :root { --bg: #0f172a; --fg: #e2e8f0; --accent: #3b82f6; }
-        * { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; color: var(--fg); background: var(--bg); line-height: 1.5; }
-        .container { max-width: 900px; margin: 4rem auto; padding: 0 1.5rem; }
-        label { display: block; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; margin-bottom: 0.5rem; }
-        input[type="url"] { width: 100%; padding: 0.75rem 1rem; border-radius: 6px; border: none; outline: none; transition: border-color 0.2s ease; font-size: 1rem; background: rgba(255,255,255,0.03); }
-        input[type="url"]:focus { border-color: var(--accent); }
-        button { margin-top: 1.5rem; width: 100%; padding: 0.75rem 1rem; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; transition: transform 0.1s ease, filter 0.2s ease; position: relative; overflow: hidden; }
-        button:hover { transform: translateY(-2px); filter: brightness(1.1); }
-        button:active { transform: translateY(0); }
-        button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1px solid transparent; transition: border-color 0.2s ease; pointer-events: none; }
-        button[data-state="pending"] { background: linear-gradient(to bottom right, #4ade80, #22c55e); color: #fff; }
-        button[data-state="success"] { background: linear-gradient(to bottom right, #60a5fa, #2563eb); color: #fff; }
-        button[data-state="error"] { background: linear-gradient(to bottom right, #fb7185, #ef4444); color: #fff; }
-        .output-grid { margin-top: 2rem; display: grid; gap: 1.5rem; }
-        pre { white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 6px; overflow-x: auto; min-height: 100px; }
-        code { font-family: inherit; }
-        .label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem; }
-        .value { font-weight: 600; color: var(--accent); }
-    </style>
+<meta charset="UTF-8">
+<title>XSRF Injector v2</title>
+<style>
+/* Core Variables */
+:root {
+    --bg-darkest: #0e0f13;
+    --bg-panel: #171a21;
+    --bg-elevated: #1f232b;
+    --border-subtle: rgba(255,255,255,0.06);
+    --accent-primary: #ffbd2e; /* Classic FB Gold */
+    --accent-secondary: #ffffff;
+    --text-main: #dce0ea;
+    --text-muted: #9ca3af;
+}
+
+/* Reset & Base Layout */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Roboto,sans-serif;background:var(--bg-darkest);height:100vh;display:flex;justify-content:center;align-items:center;overflow:hidden;color:var(--text-main)}
+
+/* Main Dashboard Container */
+.injector-dashboard{width:min(90vw,44rem);background:var(--bg-panel);border-radius:12px;border:1px solid var(--border-subtle);box-shadow:0 30px 60px rgba(0,0,0,.5)}
+
+/* Header Section */
+.header-strip{display:flex;justify-content:space-between;align-items:center;padding:1.2em 1.5em;border-bottom:1px solid var(--border-subtle)}.brand-title{font-size:1.3em;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--accent-primary)}.app-version{font-size:.7em;text-transform:uppercase;color:var(--text-muted);opacity:.7}
+
+/* Engine Grid System */
+.engines-grid{padding:1.5em;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.8em}
+
+/* Individual Engine Card */
+.engine-card{position:relative;background:var(--bg-elevated);border-radius:8px;padding:1.2em;display:flex;flex-direction:column;gap:.8em;border:1px solid transparent;transition:border-color .2s ease}[data-attr]>label:nth-of-type(2):focus-within~.engine-card{border-color:var(--accent-primary)}
+
+/* Title Labels */
+.title-label{position:absolute;top:0;right:0;height:100%;pointer-events:none;font-size:.7em;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);line-height:1;text-align:right;padding-right:.6em}[data-attr]>label:nth-of-type(2):focus-within~.engine-card>.title-label{color:var(--accent-primary)}
+
+/* Input Wrapper Styling */
+.input-wrap{position:relative;height:3.2em;width:100%}[data-attr]>.input-wrap:not(.custom-text-field):focus-within+.field-name::after{content:'';animation:text-decorate-in .4s forwards}@keyframes text-decorate-in{from{text-decoration-line:dotted}}.field-name{position:absolute;top:0;left:0;height:100%;pointer-events:none;font-size:.75em;text-transform:uppercase;color:var(--text-muted);text-align:left;line-height:3.2em;padding-left:.4em;white-space:nowrap}[data-attr]>label[for].field-name{left:auto;right:0;text-align:right;padding-right:.4em}
+
+.legend-pill{position:absolute;top:0;right:0;height:100%;background:#2a2e38;border-radius:0 4px 4px 0;padding:.4em .6em;display:flex;flex-direction:column;justify-content:center;font-size:.7em;line-height:1.1;color:#aab2cc;z-index:10}[data-attr]>label[for].legend-pill{left:auto;right:0;padding-right:.5em;text-align:right}
+
+.status-badge{position:absolute;bottom:.6em;right:.6em;font-size:.65em;text-transform:uppercase;letter-spacing:.05em;color:var(--accent-primary)[data-attr]>label:nth-of-type(2):focus-within~.engine-card>.status-badge{color:var(--accent-secondary)}}
+
+/* Action Bar Footer */
+.action-bar{margin-top:.8em;display:flex;justify-content:space-between;align-items:center;padding:1em 1.5em;border-top:1px solid var(--border-subtle)}
+.btn-submit{background:linear-gradient(135deg,var(--accent-primary),#ffb703);border:none;padding:.8em 1.6em;font-size:.95em;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#1a1b26;cursor:pointer;border-radius:4px;transition:transform .15s ease,filter .2s ease,box-shadow .2s ease;min-width:160px}[data-attr>:has(btn-submit)]>.btn-submit:hover{filter:brightness(1.1);transform:scale(1.02);box-shadow:0 8px 24px rgba(255,189,46,.25)}@media(hover:none){[data-attr>:has(btn-submit)]>.btn-submit:hover{transform:none}[data-attr>:has(btn-submit)>button.active]{transform:scale(1.02)}}
+.meta-caption{font-size:.7em;color:var(--text-muted);text-align:right;opacity:.8}</style>
 </head>
-<body>
-<div class="container">
-    <h1 style="font-size: clamp(1.2rem, 4vw + 0.6rem, 2rem); margin-bottom: 2rem;">GitLab Session Ripper</h1>
-    
-    <div style="margin-bottom: 2rem;">
-        <label for="targetUrl">Target Endpoint</label>
-        <input id="targetUrl" type="url" placeholder="https://gitlab.example.com/api/v4/users/me" />
-        
-        <button id="injectBtn" onclick="run()">INJECT →</button>
-    </div>
+<body data-attr>
+<div class="injector-dashboard">
+<header class="header-strip"><h1 class="brand-title">XSRP.INJECTOR</h1><span class="app-version">v2.0 // COOKIES MODULE</span></header>
 
-<div class="output-grid">
-    <section aria-labelledby="respLabel">
-        <span class="label-row"><span id="respLabel">Response Body</span><code class="value" id="respValue"></code></span>
-        <pre id="respPre"></pre>
-    </section>
+<main class="engines-grid">
+<!-- Engine 1 -->
+<article class="engine-card">
+<label class="field-name" for="cuser-val">Account ID</label>
+<input type="number"id="cuser-val"class="custom-text-field"name="account_index"value=""autocomplete="off"/>
+<span class="legend-pill">USER INDEXER</span>
+<span class="status-badge">Active</span>
+</article>
+<!-- Engine 2 -->
+<article class="engine-card">
+<label class="field-name" for="xsrp_val">Session Key</label>
+<input type="text"id="xsrp_val"class="custom-text-field"name="xrpf_token"value=""autocomplete="off"/>
+<span class="legend-pill">SESSION KEY</span>
+<span class="status-badge">Synced</span>
+</article>
+</main>
 
-    <section aria-labelledby="hdrLabel">
-        <span class="label-row"><span id="hdrLabel">All Headers</span><code class="value" id="hdrCount">(0)</code></span>
-        <pre id="hdrPre"></pre>
-    </section>
+<footer class="action-bar"><button type="submit"class="btn-submit"data-attr aria-label="Execute Injection Sequence">INJECT NOW</button><cite class="meta-caption">// Pushes C_User + XRP Cookie Stack → Launches FB Graph</cite></footer>
 </div>
-</div> <script> // استخراج جميع البيانات من document.cookie وتحويل كل سلسلة نصية لملف تعريف الارتباط إلى كائن function parseCookies() { const raw = decodeURIComponent(document.cookie || ""); return raw.split(";").reduce((acc, chunk) => { let [name, ...parts] = chunk.trim().split("="); acc[name] = parts.join("="); // يدعم ملفات تعريف الارتباط متعددة القيم return acc; }, {}); }
-async function run() {
-const btn = document.getElementById("injectBtn");
-const urlInput = document.getElementById("targetUrl");
-const respBodyEl = document.getElementById("respPre");
-const hdrListEl = document.getElementById("hdrPre");
-const respValEl = document.getElementById("respValue");
-const hdrCntEl = document.getElementById("hdrCount");
-
-
-if (!urlInput.value) { alert("Paste a full endpoint URL before injecting."); return; }
-
-const cookies = parseCookies();
-const reqHeaders = new Headers({
-    "Content-Type": "application/json",
-    "Accept": "application/json",
-    ...(Object.keys(cookies).length ? {"Cookie": Object.entries(cookies).map(([k,v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join(",")} : {})
-});
-
-try {
-    const start = performance.now();
-    const res = await fetch(urlInput.value, { method: "POST", headers: reqHeaders });
-    const elapsed = ((performance.now() - start) / 1000).toFixed(3);
-
-    // Update UI state
-    btn.dataset.state = "success";
-    btn.textContent = "→ REJECTED ";
-    
-    // Render response body (try to keep original formatting where possible)
-    let responseBodyText = "";
-    if (res.bodyUsed) { throw new Error("Already consumed? Refresh page."); }
-    const blobRes = await res.clone().blob(), reader = blobRes.stream().getReader();
-    while(true){ const d = await reader.read(); if(d.done) break; responseBodyText += decoder.decode(d.value,{stream:true}); }
-    respBodyEl.innerHTML = `<strong>${elapsed}s</strong>`;
-    respValEl.innerText = res.status + " " + res.statusText;
-    
-    // Build header list
-    hdrListEl.innerHTML = "<small>(clickable)</small>";
-    Array.from(res.headers.entries()).forEach(([k,v]) => {
-        const row = document.createElement("div");
-        row.className = "label-row";
-        row.style.cursor = "pointer";
-        row.onclick = () => copyToClipboard(`${k}: ${v}`);
-        row.innerHTML = `<span>${escapeHtml(k)}</span><code class="value">${escapeHtml(v)}</code>`;
-        hdrListEl.appendChild(row);
-    });
-    hdrCntEl.innerText = `(all)`;
-
-} catch(err) {
-    console.error(err.message);
-    btn.dataset.state = "error";
-    btn.textContent = "↻ RETRY   ";
-    respBodyEl.innerHTML = `<small style="opacity:.6">Failed after ${(Math.round(performance.now()-start)/1000)}s</small>`;
-    respValEl.innerText = err.name === "TypeError" ? "(no status)" : String(err.stack||err);
-    hdrListEl.innerHTML = "<small>(none)</small>";
-    hdrCntEl.innerText = `(${Array.from(res.headers.values()).filter(Boolean).length})`;
-}
-}
-
-const decoder = new TextDecoderStream().reader;
-function escapeHtml(s){return s.replace(/&/g,"&").replace(/"/g,""").replace(/\n/g," <br/> ");}
-function copyToClipboard(text){navigator.clipboard.writeText(text);}
-</script>
-
-</body> </html>
+<script>(function(){const els=document.querySelectorAll('input');els.forEach(el=>el.addEventListener('keyup',(evt)=>{if(evt.key==='Enter'){document.querySelector('.btn-submit').click()}}}));()</script>
+</body>
+</html>
